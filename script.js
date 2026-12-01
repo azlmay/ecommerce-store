@@ -50,6 +50,12 @@ function formatPrice(amount) {
     }
     return "";
   }
+  const categoryLabels = {
+    electronics: "Electronics",
+    jewelery: "Jewelry",
+    "men's clothing": "Men's Clothing",
+    "women's clothing": "Women's Clothing",
+  };
   // ===== 5. Create one product card =====
 function createProductCard(product) {
     const card = document.createElement("div");
@@ -76,7 +82,7 @@ function createProductCard(product) {
     // Category
     const category = document.createElement("span");
     category.className = "product-category";
-    category.textContent = product.category;
+    category.textContent = categoryLabels[product.category] || product.category;
   
     // Title
     const title = document.createElement("h3");
