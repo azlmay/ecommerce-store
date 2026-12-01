@@ -29,6 +29,8 @@ const API_URL = "https://fakestoreapi.com/products";
 
 // ===== 3. State =====
 let products = [];
+let currentCategory = "all";
+let searchText = "";
 // ===== 4. Helpers =====
 function formatPrice(amount) {
     return `$${amount.toFixed(2)}`;
@@ -138,6 +140,43 @@ function renderProducts(list) {
       emptyMessage.classList.add("hidden");
     }
   }
+  // ===== 6b. Apply category filter + search =====
+function applyFilters() {
+    let list = products;
+  
+    if (currentCategory !== "all") {
+      list = list.filter(function (product) {
+        return product.category === currentCategory;
+      });
+    }
+  
+    if (searchText !== "") {
+      list = list.filter(function (product) {
+        return product.title.toLowerCase().includes(searchText);
+      });
+    }
+  
+    renderProducts(list);
+  }
+  // ===== 6c. Filter buttons =====
+filterButtons.forEach(function (button) {
+    button.addEventListener("click", function () {
+      currentCategory = button.dataset.category;
+  
+      filterButtons.forEach(function (btn) {
+        btn.classList.remove("active");
+      });
+      button.classList.add("active");
+  
+      applyFilters();
+    });
+  });
+  
+  // ===== 6d. Live search =====
+  searchInput.addEventListener("input", function () {
+    searchText = searchInput.value.trim().toLowerCase();
+    applyFilters();
+  });
   
   // ===== 7. Load products from the API =====
   async function loadProducts() {
@@ -150,7 +189,7 @@ function renderProducts(list) {
         throw new Error("Could not load products. Please try again later.");
       }
       products = await response.json();
-      renderProducts(products);
+      applyFilters();
     } catch (error) {
       if (error instanceof TypeError) {
         errorMessage.textContent =
