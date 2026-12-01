@@ -31,6 +31,7 @@ const API_URL = "https://fakestoreapi.com/products";
 let products = [];
 let currentCategory = "all";
 let searchText = "";
+let cart = [];
 // ===== 4. Helpers =====
 function formatPrice(amount) {
     return `$${amount.toFixed(2)}`;
@@ -117,8 +118,15 @@ function createProductCard(product) {
     addBtn.className = "add-btn";
     addBtn.textContent = "Add to Cart";
     addBtn.addEventListener("click", function () {
-      addToCart(product.id);
-    });
+        addToCart(product.id);
+    
+        addBtn.textContent = "Added ✓";
+        addBtn.classList.add("added");
+        setTimeout(function () {
+          addBtn.textContent = "Add to Cart";
+          addBtn.classList.remove("added");
+        }, 1000);
+      });
   
     footer.appendChild(price);
     footer.appendChild(addBtn);
@@ -209,10 +217,182 @@ filterButtons.forEach(function (button) {
     }
   }
   
-  // ===== Cart (coming next) =====
-  function addToCart(productId) {
-    console.log("Add to cart:", productId);
+  // ===== 8. Cart actions =====
+function addToCart(productId) {
+    const product = products.find(function (p) {
+      return p.id === productId;
+    });
+  
+    const existing = cart.find(function (item) {
+      return item.id === productId;
+    });
+  
+    if (existing) {
+      existing.quantity += 1;
+    } else {
+      cart.push({
+        id: product.id,
+        title: product.title,
+        price: product.price,
+        image: product.image,
+        quantity: 1,
+      });
+    }
+  
+    updateCart();
   }
   
+  function updateQuantity(productId, change) {
+    const item = cart.find(function (item) {
+      return item.id === productId;
+    });
+  
+    item.quantity += change;
+  
+    if (item.quantity <= 0) {
+      removeFromCart(productId);
+    } else {
+      updateCart();
+    }
+  }
+  
+  function removeFromCart(productId) {
+    cart = cart.filter(function (item) {
+      return item.id !== productId;
+    });
+    updateCart();
+  }
+  
+  // ===== 9. Draw one cart item =====
+  function createCartItem(item) {
+    const row = document.createElement("div");
+    row.className = "cart-item";
+  
+    const img = document.createElement("img");
+    img.className = "cart-item-img";
+    img.src = item.image;
+    img.alt = item.title;
+  
+    const info = document.createElement("div");
+    info.className = "cart-item-info";
+  
+    const title = document.createElement("p");
+    title.className = "cart-item-title";
+    title.textContent = item.title;
+    title.title = item.title;
+  
+    const price = document.createElement("p");
+    price.className = "cart-item-price";
+    price.textContent = `${formatPrice(item.price)} × ${item.quantity} = ${formatPrice(item.price * item.quantity)}`;
+  
+    const qtyControls = document.createElement("div");
+    qtyControls.className = "qty-controls";
+  
+    const minusBtn = document.createElement("button");
+    minusBtn.className = "qty-btn";
+    minusBtn.textContent = "−";
+    minusBtn.setAttribute("aria-label", "Decrease quantity");
+    minusBtn.addEventListener("click", function () {
+      updateQuantity(item.id, -1);
+    });
+  
+    const qty = document.createElement("span");
+    qty.className = "qty";
+    qty.textContent = item.quantity;
+  
+    const plusBtn = document.createElement("button");
+    plusBtn.className = "qty-btn";
+    plusBtn.textContent = "+";
+    plusBtn.setAttribute("aria-label", "Increase quantity");
+    plusBtn.addEventListener("click", function () {
+      updateQuantity(item.id, 1);
+    });
+  
+    qtyControls.appendChild(minusBtn);
+    qtyControls.appendChild(qty);
+    qtyControls.appendChild(plusBtn);
+  
+    info.appendChild(title);
+    info.appendChild(price);
+    info.appendChild(qtyControls);
+  
+    const removeBtn = document.createElement("button");
+    removeBtn.className = "remove-btn";
+    removeBtn.setAttribute("aria-label", "Remove item");
+    removeBtn.innerHTML =
+      '<svg viewBox="0 0 24 24">' +
+      '<polyline points="3 6 5 6 21 6"></polyline>' +
+      '<path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>' +
+      '<path d="M10 11v6M14 11v6"></path>' +
+      '<path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>' +
+      "</svg>";
+    removeBtn.addEventListener("click", function () {
+      removeFromCart(item.id);
+    });
+  
+    row.appendChild(img);
+    row.appendChild(info);
+    row.appendChild(removeBtn);
+  
+    return row;
+  }
+  
+  // ===== 10. Update the whole cart UI =====
+  function renderCart() {
+    cartItemsEl.innerHTML = "";
+  
+    cart.forEach(function (item) {
+      cartItemsEl.appendChild(createCartItem(item));
+    });
+  
+    if (cart.length === 0) {
+      cartEmpty.classList.remove("hidden");
+    } else {
+      cartEmpty.classList.add("hidden");
+    }
+  
+    checkoutBtn.disabled = cart.length === 0;
+  }
+  
+  function updateCartCount() {
+    const count = cart.reduce(function (sum, item) {
+      return sum + item.quantity;
+    }, 0);
+  
+    cartCount.textContent = count;
+  
+    if (count === 0) {
+      cartCount.classList.add("hidden");
+    } else {
+      cartCount.classList.remove("hidden");
+    }
+  }
+  
+  function updateCart() {
+    renderCart();
+    updateCartCount();
+  }
+  
+  // ===== 11. Open / close the cart drawer =====
+  function openCart() {
+    cartDrawer.classList.add("open");
+    overlay.classList.remove("hidden");
+  }
+  
+  function closeCart() {
+    cartDrawer.classList.remove("open");
+    overlay.classList.add("hidden");
+  }
+  
+  cartBtn.addEventListener("click", openCart);
+  closeCartBtn.addEventListener("click", closeCart);
+  overlay.addEventListener("click", closeCart);
+  
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") {
+      closeCart();
+    }
+  });
   // ===== Start the app =====
   loadProducts();
+  updateCart();
